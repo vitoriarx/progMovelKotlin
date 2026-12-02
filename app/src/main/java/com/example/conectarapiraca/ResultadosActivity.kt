@@ -1,4 +1,4 @@
-package com.example.conectarapiraca
+package com.example.conectarapiraca //define o pacote que a classe resultadosActivity pertence
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -19,24 +19,25 @@ import java.io.IOException
 class ResultadosActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         supportActionBar?.hide()
+
         setContentView(R.layout.activity_resultados)
 
-        // Componentes da interface
+
         val btnVoltar = findViewById<TextView>(R.id.btnVoltarResultados)
         val edtCep = findViewById<EditText>(R.id.edtBusca)
         val btnConsultar = findViewById<Button>(R.id.btnConsultarCep)
         val txtResultado = findViewById<TextView>(R.id.txtResultadoCep)
         val layoutCategorias = findViewById<LinearLayout>(R.id.layoutCategorias)
 
-        // Botão voltar
         btnVoltar.setOnClickListener {
             finish()
         }
 
-        // Botões de categorias
+
         val btnRestaurantes = findViewById<Button>(
             R.id.btnCategoriaRestaurantes
         )
@@ -53,16 +54,15 @@ class ResultadosActivity : AppCompatActivity() {
             R.id.btnCategoriaBares
         )
 
-        // Categorias começam ocultas
+
         layoutCategorias.visibility = View.GONE
         txtResultado.visibility = View.GONE
 
-        // Consulta do CEP
+
         btnConsultar.setOnClickListener {
 
             val cep = edtCep.text.toString().trim()
 
-            // Validação
             if (cep.length != 8 || !cep.all { it.isDigit() }) {
 
                 Toast.makeText(
@@ -74,23 +74,22 @@ class ResultadosActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // Coroutine
+            //coroutine
             lifecycleScope.launch {
 
-                btnConsultar.isEnabled = false // Desliga o botão pra o usuário não clicar mais de um vez
+                btnConsultar.isEnabled = false
 
-                // Exibe mensagem de carregamento
                 txtResultado.visibility = View.VISIBLE
                 txtResultado.text = "Consultando endereço..."
 
-                layoutCategorias.visibility = View.GONE // Esconde as categorias de uma consulta anterior
+                layoutCategorias.visibility = View.GONE
 
                 try {
 
-                    // Consumo da BrasilAPI com Retrofit e Coroutines
+                    // aqui acontece a comunicação com a BrasilAPI
                     val resposta = RetrofitClient.api.buscarCep(cep)
 
-                    // Confirma que a resposta possui dados de endereço
+
                     if (resposta.cep.isNullOrBlank() ||
                         resposta.city.isNullOrBlank() ||
                         resposta.state.isNullOrBlank()
@@ -98,21 +97,21 @@ class ResultadosActivity : AppCompatActivity() {
                         throw IllegalStateException("Resposta inválida da API")
                     }
 
-                    // Exibe os dados retornados
+                    // Exibicao dos dados retornados pela brasilAPI
                     txtResultado.text = """
                         Endereço encontrado!
 
-                        CEP: ${resposta.cep}
+                        CEP: ${resposta.cep} 
                         Estado: ${resposta.state}
                         Cidade: ${resposta.city}
-                        Bairro: ${resposta.neighborhood?.ifBlank { "Não informado" } ?: "Não informado"}
+                        Bairro: ${resposta.neighborhood?.ifBlank { "Não informado" } ?: "Não informado"} 
                         Rua: ${resposta.street?.ifBlank { "Não informado" } ?: "Não informado"}
                     """.trimIndent()
+
 
                     // Exibe categorias após consulta bem-sucedida
                     layoutCategorias.visibility = View.VISIBLE
 
-                    // Configura navegação das categorias
                     btnRestaurantes.setOnClickListener {
                         abrirSecao("Restaurantes", cep)
                     }
@@ -128,6 +127,7 @@ class ResultadosActivity : AppCompatActivity() {
                     btnBares.setOnClickListener {
                         abrirSecao("Bares", cep)
                     }
+
 
                 } catch (e: HttpException) {
 
@@ -154,7 +154,7 @@ class ResultadosActivity : AppCompatActivity() {
 
                     Log.e("CONSULTA_CEP", "Erro inesperado", e)
 
-                } finally {
+                } finally {///bloco finally é executado ao final do processamento do try e dos possíveis tratamentos de exeção
 
                     btnConsultar.isEnabled = true
                 }
@@ -162,7 +162,7 @@ class ResultadosActivity : AppCompatActivity() {
         }
     }
 
-    // Abre a seção selecionada (secaoActivity) e envia o CEP consultado
+
     private fun abrirSecao(nomeSecao: String, cep: String) {
 
         val intent = Intent(this, SecaoActivity::class.java)

@@ -16,8 +16,10 @@ class SecaoActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         supportActionBar?.hide()
-        setContentView(R.layout.activity_secao) //Carrega o desenho da tela
+
+        setContentView(R.layout.activity_secao)
 
         val btnVoltar = findViewById<TextView>(R.id.btnVoltarSecao)
         btnVoltar.setOnClickListener { finish() }
@@ -27,10 +29,11 @@ class SecaoActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.txtTituloSecao).text = nomeSecao
 
+        // Liga cada elemento do XML ao código e utilizamos
         val card1 = findViewById<LinearLayout>(R.id.btnExemplo1)
         val card2 = findViewById<LinearLayout>(R.id.btnExemplo2)
 
-        val txtNome1 = findViewById<TextView>(R.id.txtNomeEstabelecimento1)
+        val txtNome1 = findViewById<TextView>(R.id.txtNomeEstabelecimento1) //recupera os campos responsáveis por apresentar cada item
         val txtNome2 = findViewById<TextView>(R.id.txtNomeEstabelecimento2)
 
         val txtAvaliacao1 = findViewById<TextView>(R.id.txtAvaliacao1)
@@ -45,23 +48,25 @@ class SecaoActivity : AppCompatActivity() {
         card1.visibility = View.GONE
         card2.visibility = View.GONE
 
+        // Coroutine para consultar o banco de dados de forma assícrona
         lifecycleScope.launch {
+
             try {
                 val dao = AppDatabase.getDatabase(applicationContext)
                     .estabelecimentoDao()
 
-                // Mantém só os dígitos, para "57350-000" virar "57350000"
+
                 val cepLimpo = cep?.filter { it.isDigit() }
 
                 val estabelecimentos = if (!cepLimpo.isNullOrBlank()) {
-                    dao.buscarPorCepECategoria(cepLimpo, nomeSecao)
+                    dao.buscarPorCepECategoria(cepLimpo, nomeSecao) //Consulta ROOM
                 } else {
                     dao.buscarPorCategoria(nomeSecao)
                 }
 
                 Log.d("SecaoActivity", "secao=$nomeSecao cep=$cepLimpo encontrados=${estabelecimentos.size}")
 
-                if (estabelecimentos.isEmpty()) {
+                if (estabelecimentos.isEmpty()) { //Verifica se a lista veio vazia
                     Toast.makeText(
                         this@SecaoActivity,
                         "Nenhum estabelecimento encontrado para esta categoria.",
