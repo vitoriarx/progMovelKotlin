@@ -17,11 +17,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.conectarapiraca.data.api.RetrofitApiHelper
+import com.example.conectarapiraca.data.api.address.RetrofitHelper
 import com.example.conectarapiraca.data.db.DatabaseHelper
 import com.example.conectarapiraca.data.repository.EstabelecimentoRepository
+import com.example.conectarapiraca.ui.buscacep.BuscaCepScreen
+import com.example.conectarapiraca.ui.buscacep.BuscaCepViewModel
 import com.example.conectarapiraca.ui.estabelecimentos.EstabelecimentosScreen
 import com.example.conectarapiraca.ui.estabelecimentos.EstabelecimentosViewModel
-import com.example.conectarapiraca.ui.screen.BuscaCepScreen
 import com.example.conectarapiraca.ui.screen.InicioScreen
 import com.example.conectarapiraca.ui.theme.ConectArapiracaTheme
 
@@ -50,7 +52,17 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("buscaCepScreen") {
-                        BuscaCepScreen(navController = navController)
+                        // Criando BuscaCepViewModel (API de CEP: BrasilAPI)
+                        val buscaCepViewModel: BuscaCepViewModel = viewModel(
+                            initializer = {
+                                BuscaCepViewModel(addressApi = RetrofitHelper().addressApi)
+                            }
+                        )
+
+                        BuscaCepScreen(
+                            navController = navController,
+                            viewModel = buscaCepViewModel
+                        )
                     }
 
                     composable(

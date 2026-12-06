@@ -1,6 +1,5 @@
-package com.example.conectarapiraca.ui.screen
+package com.example.conectarapiraca.ui.buscacep
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,11 +20,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,22 +30,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.conectarapiraca.R
-import com.example.conectarapiraca.data.api.address.RetrofitHelper
-import kotlinx.coroutines.launch
-import retrofit2.HttpException
-import java.io.IOException
 
-// Antiga ResultadosActivity. A consulta de CEP segue o padrão da
-// RegisterUserScreen do professor (RetrofitHelper().addressApi).
+// Tela de busca de CEP. A lógica fica no BuscaCepViewModel;
+// a tela apenas observa o uiState e repassa as ações do usuário.
 @Composable
-fun BuscaCepScreen(navController: NavController) {
+fun BuscaCepScreen(
+    navController: NavController,
+    viewModel: BuscaCepViewModel
+) {
+    val uiState by viewModel.uiState.collectAsState()
 
-    var cep by remember { mutableStateOf("") }
-    var resultado by remember { mutableStateOf("") }
-    var carregando by remember { mutableStateOf(false) }
-    var mostrarCategorias by remember { mutableStateOf(false) }
+    // Texto do card de resultado, montado a partir do estado
+    val address = uiState.address
+    val resultado = when {
+        uiState.isLoading -> "Consultando endereço..."
+        uiState.isError -> uiState.errorMsg
+        address != null -> """
+            Endereço encontrado!
 
-    val scope = rememberCoroutineScope()
+            CEP: ${address.cep}
+            Estado: ${address.state}
+            Cidade: ${address.city}
+            Bairro: ${address.neighborhood?.ifBlank { "Não informado" } ?: "Não informado"}
+            Rua: ${address.street?.ifBlank { "Não informado" } ?: "Não informado"}
+        """.trimIndent()
+        else -> ""
+    }
 
     Column(
         modifier = Modifier
@@ -89,77 +95,21 @@ fun BuscaCepScreen(navController: NavController) {
 
         // Campo de CEP
         OutlinedTextField(
-            value = cep,
-            onValueChange = { novoCep ->
-                cep = novoCep.filter { it.isDigit() }.take(8)
-            },
+            value = uiState.cep,
+            onValueChange = { viewModel.onCepChange(it) },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Digite seu CEP (somente números)") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
-            enabled = !carregando
+            enabled = !uiState.isLoading
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // Botão consultar
         Button(
-            onClick = {
-                if (cep.length != 8) {
-                    resultado = "Digite um CEP válido com 8 números."
-                    mostrarCategorias = false
-                } else {
-                    scope.launch {
-                        carregando = true
-                        mostrarCategorias = false
-                        resultado = "Consultando endereço..."
-
-                        try {
-                            // Comunicação com a BrasilAPI
-                            val address = RetrofitHelper().addressApi.findByCep(cep)
-
-                            if (address.cep.isNullOrBlank() ||
-                                address.city.isNullOrBlank() ||
-                                address.state.isNullOrBlank()
-                            ) {
-                                throw IllegalStateException("Resposta inválida da API")
-                            }
-
-                            resultado = """
-                                Endereço encontrado!
-
-                                CEP: ${address.cep}
-                                Estado: ${address.state}
-                                Cidade: ${address.city}
-                                Bairro: ${address.neighborhood?.ifBlank { "Não informado" } ?: "Não informado"}
-                                Rua: ${address.street?.ifBlank { "Não informado" } ?: "Não informado"}
-                            """.trimIndent()
-
-                            mostrarCategorias = true
-
-                        } catch (e: HttpException) {
-                            resultado = if (e.code() == 404) {
-                                "CEP não encontrado. Verifique o número informado."
-                            } else {
-                                "Erro na consulta. Código: ${e.code()}"
-                            }
-                            Log.e("CONSULTA_CEP", "Erro HTTP", e)
-
-                        } catch (e: IOException) {
-                            resultado = "Erro de conexão. Verifique sua internet."
-                            Log.e("CONSULTA_CEP", "Erro de conexão", e)
-
-                        } catch (e: Exception) {
-                            resultado = "Não foi possível consultar o CEP: ${e.message}"
-                            Log.e("CONSULTA_CEP", "Erro inesperado", e)
-
-                        } finally {
-                            carregando = false
-                        }
-                    }
-                }
-            },
-            enabled = !carregando,
+            onClick = { viewModel.buscarCep() },
+            enabled = !uiState.isLoading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -169,7 +119,7 @@ fun BuscaCepScreen(navController: NavController) {
             )
         ) {
             Text(
-                text = if (carregando) "Consultando..." else "Consultar CEP",
+                text = if (uiState.isLoading) "Consultando..." else "Consultar CEP",
                 fontWeight = FontWeight.Bold
             )
         }
@@ -195,8 +145,8 @@ fun BuscaCepScreen(navController: NavController) {
             }
         }
 
-        // Categorias
-        if (mostrarCategorias) {
+        // Categorias (só aparecem depois de um CEP válido)
+        if (address != null && !uiState.isLoading) {
 
             Text(
                 text = "Explore por categoria",
