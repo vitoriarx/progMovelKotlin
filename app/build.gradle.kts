@@ -1,4 +1,3 @@
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
@@ -41,10 +40,7 @@ android {
 }
 
 dependencies {
-    // Dependências Android atuais
-    implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
 
@@ -63,7 +59,7 @@ dependencies {
     // Navegação entre telas
     implementation(libs.androidx.navigation.compose)
 
-    // Lifecycle
+    // Lifecycle (ViewModel + viewModelScope)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
     // Testes
@@ -71,9 +67,12 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 
-    // Retrofit
+    // Retrofit + Moshi (igual ao exemplo do professor)
     implementation(libs.retrofit)
-    implementation(libs.converter.gson)
+    implementation(libs.converter.moshi)
+
+    // Coil (imagens por URL)
+    implementation(libs.coil.compose)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
